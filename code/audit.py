@@ -4,8 +4,9 @@ import os
 
 from dotenv import load_dotenv
 
-from contrat import Reponse
+from contrat import Demande, Reponse, Verdict
 from regles import SEUIL_BAS, SEUIL_HAUT, decider, lire_sortie, meilleur_score
+from vision import extraire_reference, verifier_image
 
 load_dotenv()
 
@@ -52,3 +53,12 @@ def conclure(run, corriger, seuil_bas=SEUIL_BAS, seuil_haut=SEUIL_HAUT):
 
 def audit(demande):
     return conclure(lancer_agent(demande.citation, demande.corriger), demande.corriger)
+
+
+def audit_image(octets, corriger=False):
+    mime = verifier_image(octets)
+    texte = extraire_reference(octets, mime)
+    if len(texte) < 10 or texte.upper().startswith("AUCUNE"):
+        return Reponse(verdict=Verdict.REFUSEE, score=None,
+                       raison="Aucune reference bibliographique lisible sur l'image.", mode=MODE)
+    return audit(Demande(citation=texte[:500], corriger=corriger))

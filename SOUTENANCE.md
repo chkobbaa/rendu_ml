@@ -13,7 +13,8 @@
 - `code/seuil.py` : teste hors ligne 9 paires de seuils sur les resultats sauvegardes pour justifier `SEUIL_BAS` et `SEUIL_HAUT`.
 - `code/diagnostic.py` : classe chaque ligne dans une matrice 2x2 (outils OK/KO vs verdict juste/faux) pour savoir s'il faut corriger les schemas ou le prompt.
 - `code/comparer.py` : affiche le tableau comparatif de toutes les evaluations sauvegardees dans `resultats/`.
-- `code/test_refcheck.py` : verifie hors reseau et sans quota les regles, la similarite, le parsing JSON, Pydantic, le diagnostic et le mode simule.
+- `code/test_refcheck.py` : verifie hors reseau et sans quota les regles, la similarite, le parsing JSON, Pydantic, le diagnostic, le mode simule et la validation d'image.
+- `code/vision.py` : bonus multimedia qui valide une image PNG/JPEG par ses magic bytes (4 Mo max) et extrait la reference avec `qwen/qwen3.8-27b` avant de la transmettre a `audit()`.
 
 ## 2. Script de demo (10 minutes sur Swagger `/docs`)
 
@@ -33,9 +34,12 @@ Demarrer dans `code/` : `uvicorn main:app --reload`, ouvrir `http://127.0.0.1:80
 
 3. **Erreur geree** :
    - Validation Pydantic (HTTP 422) : `{"citation": "abc", "corriger": false}`
+   - Upload d'un PDF renomme ou non sur `POST /audit-image` : renvoie HTTP `415`.
    - Panne Crossref simulee (HTTP 503) : relancer l'API avec `CROSSREF_URL=http://localhost:9` en mode reel.
 
-4. **Mesures et seuil** : montrer la sortie de `comparer.py`, `seuil.py` et `diagnostic.py` dans le terminal.
+4. **Capture d'ecran sur `POST /audit-image`** : envoyer une image PNG/JPEG de `data/images/` avec `corriger=true`.
+
+5. **Mesures et seuil** : montrer la sortie de `comparer.py`, `seuil.py` et `diagnostic.py` dans le terminal.
 
 ## 3. Les 11 questions probables du jury
 

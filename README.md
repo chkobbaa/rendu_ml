@@ -19,7 +19,11 @@ python test_refcheck.py
 uvicorn main:app --reload
 ```
 
-Ouvrir `http://127.0.0.1:8000/docs` pour tester `POST /audit` via Swagger.
+Ouvrir `http://127.0.0.1:8000/docs` pour tester `POST /audit` et `POST /audit-image` via Swagger.
+
+## Bonus multimedia (`POST /audit-image`)
+
+Envoyer une capture d'ecran PNG ou JPEG (4 Mo max, placees dans `data/images/`) : `vision.py` verifie les vrais octets (magic bytes, 415 sinon, 413 si trop lourd), extrait la reference et la passe dans le meme pipeline `audit()`.
 
 ## Evaluations et analyse (mode reel)
 

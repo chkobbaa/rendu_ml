@@ -5,11 +5,12 @@ import json
 
 from pydantic import ValidationError
 
-from audit import conclure
-from contrat import Demande, Reponse
+from audit import audit_image, conclure
+from contrat import Demande, FichierTropGros, FormatRefuse, Reponse
 from diagnostic import diagnostic
 from outils import comparer_references
 from regles import decider, lire_sortie, meilleur_score
+from vision import MAX_OCTETS, verifier_image
 
 echec = 0
 total = 0
@@ -71,6 +72,22 @@ verifier("simule correction non demandee", conclure(simules[0]["run"], corriger=
 
 diag = diagnostic([True, True, False, False], [True, False, False, True])
 verifier("diagnostic", diag == {"ok": [0], "jugement": [1], "outils": [2], "detour": [3]})
+
+verifier("vision png", verifier_image(b"\x89PNG\r\n\x1a\nxxxx") == "image/png")
+verifier("vision jpeg", verifier_image(b"\xff\xd8\xff\xe0xxxx") == "image/jpeg")
+
+for nom_test, octets, exc in [
+    ("vision pdf", b"%PDF-1.4...", FormatRefuse),
+    ("vision faux png", b"%PDF-1.4...nom_en_.png", FormatRefuse),
+    ("vision trop gros", b"\x89PNG\r\n\x1a\n" + b"0" * MAX_OCTETS, FichierTropGros),
+]:
+    try:
+        verifier_image(octets)
+        verifier(nom_test, False)
+    except exc:
+        verifier(nom_test, True)
+
+verifier("audit_image simule", audit_image(b"\x89PNG\r\n\x1a\nxxxx", corriger=True).verdict.value == "INCOHERENTE")
 
 print(f"{total - echec}/{total} verifications reussies")
 if echec:
