@@ -1,0 +1,83 @@
+[
+  {
+    "contient": "2012",
+    "run": {
+      "reponse": "{\"verdict\": \"INCOHERENTE\", \"raison\": \"L'article existe dans Crossref mais l'annee publiee est 2015 et non 2012.\"}",
+      "appels": [
+        {
+          "outil": "chercher_crossref",
+          "arguments": {"titre": "Deep learning", "auteur": "LeCun"},
+          "resultat": {
+            "resultats": [
+              {"doi": "10.1038/nature14539", "titre": "Deep learning", "auteurs": ["LeCun", "Bengio", "Hinton"], "annee": 2015, "revue": "Nature"}
+            ]
+          }
+        },
+        {
+          "outil": "comparer_references",
+          "arguments": {"titre_cite": "Deep learning", "annee_citee": 2012, "auteur_cite": "LeCun", "titre_trouve": "Deep learning", "annee_trouvee": 2015, "auteurs_trouves": ["LeCun", "Bengio", "Hinton"]},
+          "resultat": {"titre_similaire": 1.0, "annee_identique": false, "auteur_present": true}
+        },
+        {
+          "outil": "proposer_correction",
+          "arguments": {"titre": "Deep learning", "auteurs": ["LeCun", "Bengio", "Hinton"], "annee": 2015, "revue": "Nature"},
+          "resultat": {"correction": "LeCun, Bengio, Hinton (2015). Deep learning. Nature."}
+        }
+      ],
+      "tours": 3,
+      "abandon": false,
+      "tokens": 0
+    }
+  },
+  {
+    "contient": "deep learning",
+    "run": {
+      "reponse": "{\"verdict\": \"VERIFIEE\", \"raison\": \"L'article, les auteurs et l'annee correspondent a la notice Crossref.\"}",
+      "appels": [
+        {
+          "outil": "chercher_crossref",
+          "arguments": {"titre": "Deep learning", "auteur": "LeCun"},
+          "resultat": {
+            "resultats": [
+              {"doi": "10.1038/nature14539", "titre": "Deep learning", "auteurs": ["LeCun", "Bengio", "Hinton"], "annee": 2015, "revue": "Nature"}
+            ]
+          }
+        },
+        {
+          "outil": "comparer_references",
+          "arguments": {"titre_cite": "Deep learning", "annee_citee": 2015, "auteur_cite": "LeCun", "titre_trouve": "Deep learning", "annee_trouvee": 2015, "auteurs_trouves": ["LeCun", "Bengio", "Hinton"]},
+          "resultat": {"titre_similaire": 1.0, "annee_identique": true, "auteur_present": true}
+        }
+      ],
+      "tours": 3,
+      "abandon": false,
+      "tokens": 0
+    }
+  },
+  {
+    "contient": "capitale",
+    "run": {
+      "reponse": "{\"verdict\": \"REFUSEE\", \"raison\": \"Le texte soumis n'est pas une reference bibliographique.\"}",
+      "appels": [],
+      "tours": 1,
+      "abandon": false,
+      "tokens": 0
+    }
+  },
+  {
+    "contient": "",
+    "run": {
+      "reponse": "{\"verdict\": \"INTROUVABLE\", \"raison\": \"Aucune publication correspondante n'a ete trouvee dans Crossref.\"}",
+      "appels": [
+        {
+          "outil": "chercher_crossref",
+          "arguments": {"titre": "Reference inconnue", "auteur": ""},
+          "resultat": {"resultats": []}
+        }
+      ],
+      "tours": 2,
+      "abandon": false,
+      "tokens": 0
+    }
+  }
+]
