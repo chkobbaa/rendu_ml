@@ -4,6 +4,7 @@ Execution : python outils.py
 import difflib
 import os
 import re
+import time
 
 from dotenv import load_dotenv
 import requests
@@ -13,7 +14,21 @@ from contrat import CrossrefIndisponible
 load_dotenv()
 
 CROSSREF = os.environ.get("CROSSREF_URL") or "https://api.crossref.org"
+ENTETES = {"User-Agent": "RefCheck/1.0 (projet-etudiant)"}
 CORRECTIONS = []
+
+
+def _get(url, params=None):
+    for tentative in range(3):
+        try:
+            r = requests.get(url, params=params, headers=ENTETES, timeout=15)
+            if r.status_code == 429:
+                time.sleep(5 * (tentative + 1))
+                continue
+            return r
+        except requests.RequestException:
+            raise CrossrefIndisponible()
+    raise CrossrefIndisponible()
 
 
 def _resume(item):
@@ -27,26 +42,21 @@ def _resume(item):
 
 
 def chercher_crossref(titre, auteur=""):
-    try:
-        r = requests.get(f"{CROSSREF}/works",
-                         params={"query.bibliographic": f"{titre} {auteur}", "rows": 3}, timeout=15)
-        r.raise_for_status()
-        items = r.json().get("message", {}).get("items", [])
-        return {"resultats": [_resume(it) for it in items]}
-    except requests.RequestException:
+    r = _get(f"{CROSSREF}/works", {"query.bibliographic": f"{titre} {auteur}", "rows": 3})
+    if not r.ok:
         raise CrossrefIndisponible()
+    items = r.json().get("message", {}).get("items", [])
+    return {"resultats": [_resume(it) for it in items]}
 
 
 def verifier_doi(doi):
     propre = re.sub(r"^(https?://doi\.org/|doi:)", "", doi.strip(), flags=re.IGNORECASE)
-    try:
-        r = requests.get(f"{CROSSREF}/works/{propre}", timeout=15)
-        if r.status_code == 404:
-            return {"erreur": "DOI introuvable"}
-        r.raise_for_status()
-        return _resume(r.json()["message"])
-    except requests.RequestException:
+    r = _get(f"{CROSSREF}/works/{propre}")
+    if r.status_code == 404:
+        return {"erreur": "DOI introuvable"}
+    if not r.ok:
         raise CrossrefIndisponible()
+    return _resume(r.json()["message"])
 
 
 def normaliser(texte):

@@ -2,6 +2,9 @@
 Execution : python test_refcheck.py
 """
 import json
+import os
+
+os.environ["MODE"] = "simule"
 
 from pydantic import ValidationError
 

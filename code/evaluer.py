@@ -42,6 +42,7 @@ def charger_runs(lignes, modele, schemas, etiquette):
             cache[t["id"]] = run
             with open(chemin, "w", encoding="utf-8") as f:
                 json.dump(cache, f, ensure_ascii=False, indent=2)
+            print(f"{t['id']} ok ({run['duree_s']}s, {run['tokens']} tokens)", flush=True)
             time.sleep(max(2.0, run["tokens"] / 8000 * 60))
         runs.append(cache[t["id"]])
     return runs
