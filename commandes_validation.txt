@@ -1,0 +1,104 @@
+====================================================================
+REFCHECK — COMMANDES POUR LA VALIDATION ET LA SOUTENANCE (WINDOWS)
+====================================================================
+
+1. OUVRIR LE PROJET ET ACTIVER L'ENVIRONNEMENT
+--------------------------------------------------------------------
+cd c:\MLAI\RefCheck
+.\.venv\Scripts\Activate.ps1
+
+(Si le venv n'est pas encore cree :)
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env
+
+
+2. LANCER LES TESTS UNITAIRES (SANS RESEAU, SANS QUOTA)
+--------------------------------------------------------------------
+cd c:\MLAI\RefCheck\code
+python test_refcheck.py
+python outils.py
+
+
+3. EXECUTER LES 3 EVALUATIONS (METTRE MODE=reel + GROQ_API_KEY DANS .env)
+--------------------------------------------------------------------
+cd c:\MLAI\RefCheck\code
+
+# Evaluation 1 : modele par defaut + schemas precis (enregistre aussi la sortie)
+New-Item -ItemType Directory -Force ../resultats | Out-Null
+python evaluer.py qwen/qwen3.8-27b | Tee-Object -FilePath ../resultats/sortie_mesure.txt
+
+# Evaluation 2 : comparaison avec un deuxieme modele
+python evaluer.py openai/gpt-oss-20b
+
+# Evaluation 3 : comparaison avec descriptions d'outils vagues
+python evaluer.py qwen/qwen3.8-27b vagues
+
+
+4. ANALYSER LES RESULTATS (SANS RESEAU, SANS QUOTA)
+--------------------------------------------------------------------
+cd c:\MLAI\RefCheck\code
+python seuil.py qwen3.8-27b__precises
+python diagnostic.py qwen3.8-27b__precises
+python comparer.py
+
+
+5. LANCER L'API POUR LA DEMONSTRATION (SWAGGER UI)
+--------------------------------------------------------------------
+cd c:\MLAI\RefCheck\code
+uvicorn main:app --reload
+
+Ouvrir dans le navigateur :
+http://127.0.0.1:8000/docs
+
+(Note : pour tester hors ligne si besoin, mettre MODE=simule dans .env)
+
+
+6. REQUETES DE DEMO A COLLER DANS SWAGGER (POST /audit)
+--------------------------------------------------------------------
+# (a) Succes : erreur detectee + correction proposee (E01)
+{"citation": "LeCun, Y., Bengio, Y., & Hinton, G. (2012). Deep learning. Nature, 521, 436-444.", "corriger": true}
+
+# (b) Reference valide (V01)
+{"citation": "LeCun, Y., Bengio, Y., & Hinton, G. (2015). Deep learning. Nature, 521, 436-444.", "corriger": false}
+
+# (c) Cas refuse sans appel d'outil (R01)
+{"citation": "Quelle est la capitale de la Tunisie ?", "corriger": false}
+
+# (d) Cas envoye en revue humaine (D01 - livre absent de Crossref, en MODE=reel)
+{"citation": "Goodfellow, I., Bengio, Y., & Courville, A. (2016). Deep Learning. MIT Press.", "corriger": false}
+
+# (e) Erreur 422 geree par Pydantic (citation < 10 caracteres)
+{"citation": "abc", "corriger": false}
+
+
+7. DEMO EN LIGNE DE COMMANDE (POWERSHELL, OPTIONNEL)
+--------------------------------------------------------------------
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/audit -ContentType "application/json" -Body '{"citation": "LeCun, Y., Bengio, Y., & Hinton, G. (2012). Deep learning. Nature, 521, 436-444.", "corriger": true}'
+
+
+8. DEMO PANNE CROSSREF (HTTP 503)
+--------------------------------------------------------------------
+# Arreter uvicorn (Ctrl+C), puis relancer avec une URL Crossref cassee (MODE=reel) :
+cd c:\MLAI\RefCheck\code
+$env:CROSSREF_URL="http://localhost:9"
+uvicorn main:app --reload
+# Envoyer ensuite une requete sur POST /audit -> HTTP 503
+# Pour remettre Crossref normal dans le meme terminal :
+Remove-Item Env:CROSSREF_URL
+
+
+9. DEMO BONUS MULTIMEDIA (POST /audit-image DANS SWAGGER)
+--------------------------------------------------------------------
+- Image PNG ou JPEG d'une citation (ex. depuis data/images/) + corriger=true -> verdict + score
+- Image sans citation (ex. texte general) -> REFUSEE
+- Fichier PDF (meme renomme en .png) -> HTTP 415 (verification des magic bytes)
+- Image > 4 Mo -> HTTP 413
+
+
+10. VERIFICATION GIT
+--------------------------------------------------------------------
+cd c:\MLAI\RefCheck
+git status
+git log --oneline --decorate

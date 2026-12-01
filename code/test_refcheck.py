@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from audit import audit_image, conclure
 from contrat import Demande, FichierTropGros, FormatRefuse, Reponse
 from diagnostic import diagnostic
+from metriques import f1_fausses, f1_macro, precision_fausses
 from outils import comparer_references
 from regles import decider, lire_sortie, meilleur_score
 from vision import MAX_OCTETS, verifier_image
@@ -91,6 +92,10 @@ for nom_test, octets, exc in [
         verifier(nom_test, True)
 
 verifier("audit_image simule", audit_image(b"\x89PNG\r\n\x1a\nxxxx", corriger=True).verdict.value == "INCOHERENTE")
+
+verifier("precision_fausses", precision_fausses(["inventee", "vraie"], ["INTROUVABLE", "INTROUVABLE"]) == 0.5)
+verifier("f1_fausses parfait", f1_fausses(["inventee", "erreur"], ["INTROUVABLE", "INCOHERENTE"]) == 1.0)
+verifier("f1_macro parfait", f1_macro(["VERIFIEE", "REFUSEE"], ["VERIFIEE", "REFUSEE"]) == 1.0)
 
 print(f"{total - echec}/{total} verifications reussies")
 if echec:

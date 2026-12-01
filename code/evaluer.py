@@ -12,7 +12,10 @@ from dotenv import load_dotenv
 
 from agent import MODELE, executer_agent
 from audit import conclure
-from metriques import exactitude, fausses_acceptees, rappel_fausses, taux_revue, vraies_rejetees
+from metriques import (
+    exactitude, f1_fausses, f1_macro, fausses_acceptees,
+    precision_fausses, rappel_fausses, taux_revue, vraies_rejetees,
+)
 from outils import SCHEMAS, SCHEMAS_VAGUES
 from regles import lire_sortie, meilleur_score
 
@@ -66,7 +69,10 @@ def evaluer(modele, variante):
     corr_inutiles = sum(t["corriger"] == "0" and "proposer_correction" in ap for t, ap in zip(lignes, appeles))
     bilan = {
         "etiquette": etiquette, "exactitude": exactitude(attendus, verdicts),
+        "precision_fausses": precision_fausses(types, verdicts),
         "rappel_fausses": rappel_fausses(types, verdicts),
+        "f1_fausses": f1_fausses(types, verdicts),
+        "f1_macro": f1_macro(attendus, verdicts),
         "fausses_acceptees": fausses_acceptees(types, verdicts),
         "vraies_rejetees": vraies_rejetees(types, verdicts),
         "taux_revue": taux_revue(verdicts),
@@ -90,14 +96,15 @@ def evaluer(modele, variante):
 def afficher(b, lignes):
     n = len(lignes)
     print(f"=== {b['etiquette']} ===")
-    print(f"Exactitude : {sum(b['justes'])}/{n} ({b['exactitude']:.0%})")
-    print(f"Rappel fausses : {b['rappel_fausses']:.0%} | Fausses acceptees : {b['fausses_acceptees']} | Vraies rejetees : {b['vraies_rejetees']}")
+    print(f"Exactitude : {sum(b['justes'])}/{n} ({b['exactitude']:.0%}) | F1-macro : {b['f1_macro']:.0%}")
+    print(f"Precision fausses : {b['precision_fausses']:.0%} | Rappel fausses : {b['rappel_fausses']:.0%} | F1 fausses : {b['f1_fausses']:.0%}")
+    print(f"Fausses acceptees : {b['fausses_acceptees']} | Vraies rejetees : {b['vraies_rejetees']}")
     print(f"Taux revue : {b['taux_revue']:.0%} | Refus corrects : {b['refus_corrects']:.0%} | Corrections non demandees : {b['corrections_non_demandees']}")
     print(f"Abandons : {b['abandons_nb']} | Appels/ref : {b['appels_moyens']} | Latence min/med/max : {b['latence_min']}s / {b['latence_mediane']}s / {b['latence_max']}s")
     for i, ok in enumerate(b["justes"]):
         if not ok:
             print(f"  Erreur {b['ids'][i]} : attendu {b['attendus'][i]}, obtenu {b['verdicts'][i]} (score={b['scores'][i]})")
-    print("1 reference sur 25 = 4 points : deux references d'ecart ne prouvent rien.")
+    print("1 reference sur 15 = ~7 points : deux references d'ecart ne prouvent rien.")
 
 
 if __name__ == "__main__":
